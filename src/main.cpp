@@ -1,54 +1,64 @@
-#include "FrameCounter.hpp"
-#include "ScopedTimer.hpp"
+#include "Profiling.hpp"
 #include <iostream>
 #include <thread>
 
-// Praktisches Makro: Misst automatisch die aktuelle Funktion
-#define PROFILE_SCOPE(name) ScopedTimer timer##__LINE__(name)
-#define PROFILE_FUNCTION() PROFILE_SCOPE(__FUNCTION__)
-
-void loadAssets()
+void simulatePhysics()
 {
-    PROFILE_FUNCTION(); // Misst automatisch die gesamte Funktion "loadAssets"
-    std::this_thread::sleep_for(std::chrono::milliseconds(80));
+    PROFILE_FUNCTION();
+    Timer t;
+    while (t.elapsedMilliseconds() < 4.5)
+    {
+    }
+}
+
+void simulateRendering()
+{
+    PROFILE_FUNCTION();
+    Timer t;
+    while (t.elapsedMilliseconds() < 8.0)
+    {
+    }
+}
+
+void backgroundWorker()
+{
+    for (int i = 0; i < 5; ++i)
+    {
+        PROFILE_SCOPE("WorkerThread::AssetStreaming");
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
 }
 
 int main()
 {
-    // 1. Test des ScopedTimers
-    loadAssets();
+    std::thread worker(backgroundWorker);
 
+    FrameCounter fpsCounter(0.5);
+
+    for (int frame = 0; frame < 60; ++frame)
     {
-        PROFILE_SCOPE("Physik-Berechnung");
-        std::this_thread::sleep_for(std::chrono::milliseconds(15));
-    }
+        Timer frameLimitTimer;
 
-    // 2. Test des FrameCounters in einem simulierten Render-Loop (~60 FPS)
-    std::cout << "\nStarte Render-Loop Simulation...\n";
-    FrameCounter fpsCounter(0.5); // FPS alle 0.5 Sekunden aktualisieren
-
-    for (int frame = 0; frame < 900; ++frame)
-    {
-        Timer targetFrameTimer; // Misst die Zeit für diesen einen Frame
-
-        // 1. Grobes Schlafen für den Großteil der Zeit (spart CPU-Last)
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-
-        // 2. Exaktes Abwarten bis 16.666 ms (60 FPS) erreicht sind (Busy-Wait)
-        while (targetFrameTimer.elapsedMilliseconds() < 16.666)
         {
-            // Aktiv warten, bis die exakte Mikrosekunde erreicht ist
+            PROFILE_SCOPE("MainLoop::Frame");
+            simulatePhysics();
+            simulateRendering();
         }
 
+        while (frameLimitTimer.elapsedMilliseconds() < 16.666)
+        {
+        }
         fpsCounter.tick();
-
-        if (frame > 0 && frame % 30 == 0)
-        {
-            std::cout << "Frame " << frame
-                      << " | FPS: " << fpsCounter.getFPS()
-                      << " | Frame-Time: " << fpsCounter.getDeltaTimeMs() << " ms\n";
-        }
     }
+
+    worker.join();
+
+    std::cout << "Finale FPS: " << fpsCounter.getFPS() << "\n";
+
+    // Diese Zeilen werden bei ENABLE_PROFILING=OFF komplett ignoriert
+    PROFILE_PRINT_SUMMARY();
+    PROFILE_EXPORT_CSV("perf_stats.csv");
+    PROFILE_EXPORT_JSON("perf_trace.json");
 
     return 0;
 }

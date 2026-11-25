@@ -1,0 +1,5 @@
+Name,Calls,Average_ms,Min_ms,Max_ms,Total_ms
+"WorkerThread::AssetStreaming",5,33.1790,30.8180,39.6540,165.8950
+"MainLoop::Frame",60,12.5053,12.5010,12.5320,750.3200
+"simulateRendering",60,8.0000,8.0000,8.0000,480.0000
+"simulatePhysics",60,4.5000,4.5000,4.5000,270.0000
