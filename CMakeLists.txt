@@ -7,5 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Header-Verzeichnis einbinden
 include_directories(include)
 
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp")
+
 # Ausführbare Datei erstellen
-add_executable(PerfLogger src/main.cpp)
+add_executable(PerfLogger ${SOURCES})
