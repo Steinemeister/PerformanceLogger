@@ -18,6 +18,7 @@ add_library(PerfLogger STATIC
     src/ScopedTimer.cpp
     src/FrameCounter.cpp
     src/PerfLogger.cpp
+    src/MemoryTracker.cpp
 )
 
 add_library(PerfLogger::PerfLogger ALIAS PerfLogger)

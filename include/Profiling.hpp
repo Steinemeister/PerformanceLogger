@@ -5,6 +5,7 @@
 #include "ScopedTimer.hpp"
 #include "FrameCounter.hpp"
 #include "PerfLogger.hpp"
+#include "MemoryTracker.hpp"
 
 // Standardmäßig aktiviert, falls nicht über CMake anders definiert
 #ifndef ENABLE_PROFILING
@@ -42,6 +43,8 @@
 #define PROFILE_FRAME_TICK(counter) counter.tick()
 #define PROFILE_GET_FPS(counter) counter.getFPS()
 #define PROFILE_GET_DELTA_MS(counter) counter.getDeltaTimeMs()
+#define PROFILE_PRINT_MEMORY() MemoryTracker::getInstance().printSummary()
+#define PROFILE_RESET_MEMORY() MemoryTracker::getInstance().reset()
 #else
 #define PROFILE_SCOPE(name) ((void)0)
 #define PROFILE_FUNCTION() ((void)0)
@@ -53,4 +56,6 @@
 #define PROFILE_FRAME_TICK(counter) ((void)0)
 #define PROFILE_GET_FPS(counter) 0.0
 #define PROFILE_GET_DELTA_MS(counter) 0.0
+#define PROFILE_PRINT_MEMORY() ((void)0)
+#define PROFILE_RESET_MEMORY() ((void)0)
 #endif

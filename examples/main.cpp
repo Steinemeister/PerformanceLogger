@@ -1,64 +1,20 @@
 #include "Profiling.hpp"
-#include <iostream>
-#include <thread>
-
-void simulatePhysics()
-{
-    PROFILE_FUNCTION();
-    Timer t;
-    while (t.elapsedMilliseconds() < 4.5)
-    {
-    }
-}
-
-void simulateRendering()
-{
-    PROFILE_FUNCTION();
-    Timer t;
-    while (t.elapsedMilliseconds() < 8.0)
-    {
-    }
-}
-
-void backgroundWorker()
-{
-    for (int i = 0; i < 5; ++i)
-    {
-        PROFILE_SCOPE("WorkerThread::AssetStreaming");
-        std::this_thread::sleep_for(std::chrono::milliseconds(20));
-    }
-}
+#include <vector>
 
 int main()
 {
-    std::thread worker(backgroundWorker);
-
-    FrameCounter fpsCounter(0.5);
-
-    for (int frame = 0; frame < 60; ++frame)
+    // 1. Saubere Allokation (wird am Scope-Ende automatisch freigegeben)
     {
-        Timer frameLimitTimer;
-
-        {
-            PROFILE_SCOPE("MainLoop::Frame");
-            simulatePhysics();
-            simulateRendering();
-        }
-
-        while (frameLimitTimer.elapsedMilliseconds() < 16.666)
-        {
-        }
-        fpsCounter.tick();
+        std::vector<int> numbers(10000, 42); // Belegt ca. 40 KB
     }
+    PROFILE_PRINT_MEMORY();
 
-    worker.join();
+    // 2. Absichtliches Memory Leak simulieren
+    int *leakedData = new int[250]; // 1000 Bytes ohne delete!
 
-    std::cout << "Finale FPS: " << fpsCounter.getFPS() << "\n";
+    // Am Programmende prüfen, ob alles freigegeben wurde
+    PROFILE_PRINT_MEMORY(); // Zeigt Peak ~40 KB, Current 1000 B + [WARNING] Potential memory leak!
 
-    // Diese Zeilen werden bei ENABLE_PROFILING=OFF komplett ignoriert
-    PROFILE_PRINT_SUMMARY();
-    PROFILE_EXPORT_CSV("perf_stats.csv");
-    PROFILE_EXPORT_JSON("perf_trace.json");
-
+    delete[] leakedData; // Aufräumen
     return 0;
 }
