@@ -42,8 +42,8 @@ void PerfLogger::printSummary() const
     std::lock_guard<std::mutex> lock(m_mutex);
 
     std::cout << "\n==================== PERFORMANCE SUMMARY ====================\n";
-    std::cout << std::left << std::setw(28) << "Messpunkt"
-              << std::right << std::setw(8) << "Aufrufe"
+    std::cout << std::left << std::setw(28) << "Measurement Point"
+              << std::right << std::setw(8) << "Calls"
               << std::setw(12) << "Avg (ms)"
               << std::setw(12) << "Min (ms)"
               << std::setw(12) << "Max (ms)"
