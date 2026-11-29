@@ -1,20 +1,48 @@
 #include "Profiling.hpp"
 #include <vector>
 
+void temporaryWork()
+{
+    PROFILE_FUNCTION();
+    // Fordert ~100 KB an, gibt sie am Funktionsende aber sauber wieder frei
+    std::vector<int> tempBuffer(25000, 1);
+}
+
+std::vector<int *> persistentStorage;
+
+void loadLevelData()
+{
+    PROFILE_FUNCTION();
+    // Fordert ~40 KB an und behält sie im Speicher (Net Mem > 0)
+    int *data = new int[10000];
+    persistentStorage.push_back(data);
+}
+
 int main()
 {
-    // 1. Saubere Allokation (wird am Scope-Ende automatisch freigegeben)
+    for (int i = 0; i < 3; ++i)
     {
-        std::vector<int> numbers(10000, 42); // Belegt ca. 40 KB
+        temporaryWork();
     }
+
+    loadLevelData();
+
+    // Tabelle zeigt:
+    // temporaryWork: Avg Alloc ~97.66 KB, Net Mem 0.00 KB
+    // loadLevelData: Avg Alloc ~39.06 KB, Net Mem +39.06 KB
+    PROFILE_PRINT_SUMMARY();
+
+    // Aufräumen
+    for (int *ptr : persistentStorage)
+    {
+        delete[] ptr;
+    }
+    persistentStorage.clear();
+    persistentStorage.shrink_to_fit();
+
+    // Globaler Leak-Check am Ende: Muss 0 B anzeigen
+    PROFILE_CLEAR();
     PROFILE_PRINT_MEMORY();
 
-    // 2. Absichtliches Memory Leak simulieren
-    int *leakedData = new int[250]; // 1000 Bytes ohne delete!
-
-    // Am Programmende prüfen, ob alles freigegeben wurde
-    PROFILE_PRINT_MEMORY(); // Zeigt Peak ~40 KB, Current 1000 B + [WARNING] Potential memory leak!
-
-    delete[] leakedData; // Aufräumen
     return 0;
 }

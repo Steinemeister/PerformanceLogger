@@ -105,13 +105,27 @@ void MemoryTracker::reset()
 // Globale Operatoren nur überladen, wenn Profiling aktiv ist!
 #if ENABLE_PROFILING
 
+// 16-Byte Header sorgt für perfektes Memory-Alignment (wichtig für SIMD / double / etc.)
+struct AllocationHeader
+{
+    size_t size;
+    size_t padding;
+};
+
 void *operator new(size_t size)
 {
     if (size == 0)
         size = 1;
-    void *ptr = std::malloc(size);
-    if (!ptr)
+
+    // Platz für unseren Header + die angeforderten Bytes reservieren
+    size_t totalSize = sizeof(AllocationHeader) + size;
+    void *rawPtr = std::malloc(totalSize);
+    if (!rawPtr)
         throw std::bad_alloc();
+
+    // Größe im Header speichern
+    auto *header = static_cast<AllocationHeader *>(rawPtr);
+    header->size = size;
 
     if (!s_inTracker)
     {
@@ -119,7 +133,9 @@ void *operator new(size_t size)
         MemoryTracker::getInstance().recordAllocation(size);
         s_inTracker = false;
     }
-    return ptr;
+
+    // Zeiger direkt HINTER dem Header an das Programm zurückgeben
+    return header + 1;
 }
 
 void *operator new[](size_t size)
@@ -129,30 +145,36 @@ void *operator new[](size_t size)
 
 void operator delete(void *ptr) noexcept
 {
-    std::free(ptr);
-}
-
-void operator delete(void *ptr, size_t size) noexcept
-{
     if (!ptr)
         return;
+
+    // Header direkt VOR dem Zeiger wieder auslesen
+    auto *header = static_cast<AllocationHeader *>(ptr) - 1;
+    size_t size = header->size;
+
     if (!s_inTracker)
     {
         s_inTracker = true;
         MemoryTracker::getInstance().recordFree(size);
         s_inTracker = false;
     }
-    std::free(ptr);
+
+    std::free(header);
+}
+
+void operator delete(void *ptr, size_t) noexcept
+{
+    ::operator delete(ptr);
 }
 
 void operator delete[](void *ptr) noexcept
 {
-    std::free(ptr);
+    ::operator delete(ptr);
 }
 
-void operator delete[](void *ptr, size_t size) noexcept
+void operator delete[](void *ptr, size_t) noexcept
 {
-    ::operator delete(ptr, size);
+    ::operator delete(ptr);
 }
 
 #endif
